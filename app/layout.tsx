@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OpenAI 图片编辑器",
+  title: "蓝图AI设计",
   description: "使用图片编辑接口编辑并下载图片"
 };
 

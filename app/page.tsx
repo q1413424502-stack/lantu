@@ -773,7 +773,7 @@ export default function Home() {
               <Store />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold">电商商品图工作台</h1>
+              <h1 className="truncate text-base font-semibold">蓝图AI设计</h1>
               <p className="truncate text-xs text-muted-foreground">TEMU / SHEIN / TikTok Shop 商品图智能编辑</p>
             </div>
           </div>
