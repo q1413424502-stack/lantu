@@ -292,6 +292,20 @@ export default function Home() {
   const shouldUseModelReferenceImages =
     activeMode === "tryon" &&
     !["平铺服装换到模特身上", "模特衣服平铺展示"].includes(tryOnMode);
+  const shouldShowDetailReferences =
+    activeMode === "optimize" || activeMode === "pose";
+  const detailReferenceTitle =
+    activeMode === "optimize" ? "参考图" : "细节参考图";
+  const detailReferenceDescription =
+    activeMode === "optimize"
+      ? "可选。上传效果参考图，让 AI 参考画面风格、光线、构图和电商质感。"
+      : "可选。需要强化裂变姿势里的服装细节、图案、面料和参考效果时再添加。";
+  const detailReferenceToggleLabel =
+    activeMode === "optimize" ? "添加参考图" : "添加细节参考图";
+  const detailReferenceToggleDescription =
+    activeMode === "optimize"
+      ? "用户可选择是否添加，可上传多张图片帮助 AI 参考想要的效果。"
+      : "用户可选择是否添加，可上传多张照片帮助 AI 在裂变姿势中锁定商品细节。";
   const modelReferenceTitle =
     tryOnMode === "模特图更换衣服" ? "模特图" : "模特参考图";
   const modelReferenceDescription =
@@ -309,9 +323,11 @@ export default function Home() {
     userPrompt: prompt
   });
   const shouldUseDetailPrompt =
-    activeMode === "pose" && useDetailReferences && detailImages.length > 0;
+    shouldShowDetailReferences && useDetailReferences && detailImages.length > 0;
   const detailReferenceInstruction =
-    "如果上传了细节参考图，必须严格按照细节图生成衣服细节，包括面料纹理、颜色、车线、口袋形状、纽扣、领口、袖口、图案和Logo。主图用于整体构图，细节图优先级最高，不允许凭空改变商品细节。";
+    activeMode === "optimize"
+      ? "如果上传了参考图，请参考参考图的画面风格、光线、构图、背景氛围和电商高级感。主图商品优先级最高，必须保持上传主图的商品颜色、版型、面料、印花、Logo、纽扣、口袋和所有可见细节一致。参考图只用于参考效果，不允许替换或改变商品本身。"
+      : "如果上传了细节参考图，必须严格按照细节图生成衣服细节，包括面料纹理、颜色、车线、口袋形状、纽扣、领口、袖口、图案和Logo。主图用于整体构图，细节图优先级最高，不允许凭空改变商品细节。";
   const submissionPrompt = shouldUseDetailPrompt
     ? `${finalPrompt}\n\n${detailReferenceInstruction}`
     : finalPrompt;
@@ -407,6 +423,9 @@ export default function Home() {
     setOriginalSize("");
     setGeneratedSize("");
     setResultSize("");
+    if (files.length > 0) {
+      setUseDetailReferences(true);
+    }
     setDetailImages((images) => [...images, ...files].slice(0, 6));
 
     if (detailFileInputRef.current) {
@@ -873,6 +892,76 @@ export default function Home() {
                   <p className="truncate text-sm text-muted-foreground">
                     {sourceImage ? sourceImage.name : "尚未上传主图"}
                   </p>
+                  {activeMode === "optimize" ? (
+                    <div className="rounded-md border bg-background/70 p-3">
+                      <input
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        multiple
+                        onChange={handleDetailImageChange}
+                        ref={detailFileInputRef}
+                        type="file"
+                      />
+                      <div className="mb-3">
+                        <div className="flex items-center gap-2 text-sm font-medium">
+                          <ImageIcon className="size-4" />
+                          参考图
+                        </div>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                          可选。上传想参考的效果图，AI 会参考光线、构图、背景氛围和电商质感。
+                        </p>
+                      </div>
+                      <button
+                        className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted text-center text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                        onClick={() => detailFileInputRef.current?.click()}
+                        type="button"
+                      >
+                        <ImageIcon />
+                        <span>
+                          {detailImages.length > 0 ? "继续添加参考图" : "选择参考图文件"}
+                        </span>
+                        <span className="text-xs">已添加 {detailImages.length}/6 张</span>
+                      </button>
+                      {detailImages.length > 0 ? (
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          {detailImages.map((image, index) => (
+                            <div
+                              className="group relative overflow-hidden rounded-md border bg-muted"
+                              key={`${image.name}-${image.lastModified}-${index}`}
+                            >
+                              <img
+                                alt={`参考图 ${index + 1}`}
+                                className="aspect-[3/4] w-full object-cover"
+                                src={detailPreviews[index]}
+                              />
+                              <button
+                                aria-label={`移除参考图 ${index + 1}`}
+                                className="absolute right-1 top-1 rounded bg-background/90 p-1 text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                                onClick={() => removeDetailImage(index)}
+                                type="button"
+                              >
+                                <X className="size-4" />
+                              </button>
+                              <p className="truncate px-2 py-1 text-xs text-muted-foreground">
+                                {image.name}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                      {detailImages.length > 0 ? (
+                        <Button
+                          className="mt-3"
+                          onClick={clearDetailImages}
+                          size="sm"
+                          type="button"
+                          variant="outline"
+                        >
+                          清空参考图
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
 
@@ -880,10 +969,10 @@ export default function Home() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <ImageIcon /> 细节参考图
+                      <ImageIcon /> {detailReferenceTitle}
                     </CardTitle>
                     <CardDescription>
-                      可选。需要强化裂变姿势里的服装细节、图案、面料和参考效果时再添加。
+                      {detailReferenceDescription}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
@@ -898,10 +987,10 @@ export default function Home() {
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background/70 p-3">
                       <div className="min-w-0">
                         <Label className="text-sm" htmlFor="detail-reference-toggle">
-                          添加细节参考图
+                          {detailReferenceToggleLabel}
                         </Label>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          用户可选择是否添加，可上传多张照片帮助 AI 在裂变姿势中锁定商品细节。
+                          {detailReferenceToggleDescription}
                         </p>
                       </div>
                       <Switch
@@ -926,8 +1015,8 @@ export default function Home() {
                         <ImageIcon />
                         <span>
                           {detailImages.length > 0
-                            ? "继续添加细节照片"
-                            : "选择细节参考图"}
+                            ? `继续添加${detailReferenceTitle}`
+                            : `选择${detailReferenceTitle}`}
                         </span>
                         <span className="text-xs">
                           已添加 {detailImages.length}/6 张
@@ -943,12 +1032,12 @@ export default function Home() {
                             key={`${image.name}-${image.lastModified}-${index}`}
                           >
                             <img
-                              alt={`细节参考图 ${index + 1}`}
+                              alt={`${detailReferenceTitle} ${index + 1}`}
                               className="aspect-[3/4] w-full object-cover"
                               src={detailPreviews[index]}
                             />
                             <button
-                              aria-label={`移除细节参考图 ${index + 1}`}
+                              aria-label={`移除${detailReferenceTitle} ${index + 1}`}
                               className="absolute right-1 top-1 rounded bg-background/90 p-1 text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground"
                               onClick={() => removeDetailImage(index)}
                               type="button"
@@ -970,7 +1059,7 @@ export default function Home() {
                         type="button"
                         variant="outline"
                       >
-                        清空细节参考图
+                        清空{detailReferenceTitle}
                       </Button>
                     ) : null}
                   </CardContent>
